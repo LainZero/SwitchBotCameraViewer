@@ -1,0 +1,10 @@
+{
+  "host": "CAMERA_IP",
+  "port": 554,
+  "onvif_port": 2020,
+  "stream": "live0",
+  "username": "RTSP_USER",
+  "password": "RTSP_PASSWORD",
+  "token": "SWITCHBOT_API_TOKEN",
+  "device_id": ""
+}
