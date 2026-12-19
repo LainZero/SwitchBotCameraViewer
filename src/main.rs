@@ -19,10 +19,13 @@ use stream::{Shared, Stream};
 const MAX_ZOOM: f32 = 8.0;
 
 fn main() -> eframe::Result {
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon_window.png"))
+        .expect("埋め込みアイコンが不正です");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("SwitchBot Camera Viewer")
-            .with_inner_size([1280.0, 800.0]),
+            .with_inner_size([1280.0, 800.0])
+            .with_icon(icon),
         ..Default::default()
     };
     eframe::run_native(
