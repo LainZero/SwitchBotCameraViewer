@@ -1,0 +1,30 @@
+# main への PR は release/* ブランチからのみ許可する。
+# main のルールセットでこのチェックの成功を必須にしているため、
+# ジョブ名 (check-source-branch) を変える場合はルールセットも更新すること。
+name: Guard main
+
+on:
+  pull_request:
+    branches: [main]
+    # edited: PR の作成後にマージ先を main へ変更した場合も検査する
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  check-source-branch:
+    name: check-source-branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Allow only release/* branches of this repository
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$HEAD_REPO" == "$GITHUB_REPOSITORY" && "$HEAD_REF" == release/* ]]; then
+            echo "OK: $HEAD_REF -> main"
+          else
+            echo "::error::main への PR は release/* ブランチからのみ可能です。マージ先を develop に変更してください。"
+            exit 1
+          fi
