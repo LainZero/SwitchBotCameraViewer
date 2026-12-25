@@ -15,10 +15,13 @@ use eframe::egui::{
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use stream::{Shared, Stream};
+use windows::Win32::System::Threading::CreateMutexW;
+use windows::core::w;
 
 const MAX_ZOOM: f32 = 8.0;
 
 fn main() -> eframe::Result {
+    mark_running();
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon_window.png"))
         .expect("埋め込みアイコンが不正です");
     let options = eframe::NativeOptions {
@@ -36,6 +39,13 @@ fn main() -> eframe::Result {
             Ok(Box::new(App::new(cc.egui_ctx.clone())))
         }),
     )
+}
+
+/// 起動中であることをインストーラーに知らせる名前付きミューテックスを作る。
+/// 名前は installer/setup.iss の AppMutex と合わせること。
+fn mark_running() {
+    // ハンドルは閉じず、プロセスの終了時に OS に解放させる
+    let _ = unsafe { CreateMutexW(None, false, w!("SwitchBotCameraViewer_Running")) };
 }
 
 /// Windows 標準の日本語フォントをフォールバックとして登録する。
