@@ -16,20 +16,40 @@ SwitchBot Pan/Tilt Cam Plus 3K の映像を RTSP で表示する、Rust (eframe/
 
 - Windows 10 / 11
 - Microsoft Store の「HEVC ビデオ拡張機能」（H.265 のデコードに使用）
-- Rust の最新安定版（1.100 で確認）
 - カメラ側: SwitchBot アプリで RTSP（カメラアカウント）を有効にしておく
 
 ## ビルド・起動
+
+Rust の最新安定版（1.100 で確認）が必要です。
 
 ```powershell
 cargo build --release
 .\target\release\switchbot_camera.exe
 ```
 
+### インストーラーの作成
+
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) が必要です。上のリリースビルドの後に実行します。
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\setup.iss
+```
+
+`target\installer\SwitchBotCameraViewer-v<バージョン>-setup.exe` ができます。バージョンは exe から取り込みます。
+Inno Setup を全ユーザー向けに入れた場合、`ISCC.exe` は `C:\Program Files (x86)\Inno Setup 6` にあります。
+
+- 管理者権限は不要で、`%LOCALAPPDATA%\Programs\SwitchBotCameraViewer` にインストールします
+- アプリの起動中は、インストールもアンインストールもできません（終了を促します）
+- アンインストール時に、接続設定も削除するかを確認します
+
 ## 設定
 
-接続情報は `config.json` に保存します。カレントディレクトリ、または exe と同じフォルダに置いてください。
-`config.example.json` をコピーして作成するか、GUI の「接続設定」から入力して保存できます。
+接続情報は `config.json` に保存します。GUI の「接続設定」から入力して保存するか、`config.example.json` をコピーして作成してください。
+次の順に探し、最初に見つかったものを読み書きします。どこにもなければ 3 に新しく保存します。
+
+1. カレントディレクトリ
+2. exe と同じフォルダ
+3. `%APPDATA%\SwitchBotCameraViewer`
 
 ```json
 {
@@ -78,6 +98,7 @@ cargo build --release
 | `src/switchbot.rs` | SwitchBot OpenAPI v1.1 からのカメラ情報取得 |
 | `src/config.rs` | `config.json` の読み書き |
 | `src/main.rs` | GUI |
+| `installer/setup.iss` | インストーラーの定義（Inno Setup） |
 
 ### H.265 の受信について
 

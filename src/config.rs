@@ -1,7 +1,7 @@
 //! 接続設定 (config.json) の読み書き。
 
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -49,19 +49,12 @@ impl Config {
         )
     }
 
-    /// カレントディレクトリ、次に実行ファイルのあるディレクトリの config.json を探す。
+    /// 作業フォルダ、exe と同じフォルダの順に config.json を探し、なければ
+    /// `%APPDATA%\SwitchBotCameraViewer\config.json` を使う。
     pub fn path() -> PathBuf {
-        let cwd = PathBuf::from("config.json");
-        if cwd.exists() {
-            return cwd;
-        }
-        if let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())) {
-            let p = dir.join("config.json");
-            if p.exists() {
-                return p;
-            }
-        }
-        cwd
+        let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
+        let app_data = std::env::var_os("APPDATA").map(PathBuf::from);
+        resolve_path(std::env::current_dir().ok(), exe_dir, app_data)
     }
 
     pub fn load() -> Self {
@@ -73,7 +66,42 @@ impl Config {
 
     pub fn save(&self) -> anyhow::Result<PathBuf> {
         let path = Self::path();
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
         std::fs::write(&path, serde_json::to_string_pretty(self)?)?;
         Ok(path)
+    }
+}
+
+fn resolve_path(cwd: Option<PathBuf>, exe_dir: Option<PathBuf>, app_data: Option<PathBuf>) -> PathBuf {
+    [cwd, exe_dir]
+        .into_iter()
+        .flatten()
+        .map(|dir| dir.join("config.json"))
+        .find(|p| p.exists())
+        .or_else(|| app_data.map(|dir| dir.join("SwitchBotCameraViewer").join("config.json")))
+        .unwrap_or_else(|| PathBuf::from("config.json"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_path_priority() {
+        let root = std::env::temp_dir().join(format!("switchbot_camera_test_{}", std::process::id()));
+        let (cwd, exe, app) = (root.join("cwd"), root.join("exe"), root.join("app"));
+        std::fs::create_dir_all(&cwd).unwrap();
+        std::fs::create_dir_all(&exe).unwrap();
+        let resolve = || resolve_path(Some(cwd.clone()), Some(exe.clone()), Some(app.clone()));
+
+        assert_eq!(resolve(), app.join("SwitchBotCameraViewer").join("config.json"));
+        std::fs::write(exe.join("config.json"), "{}").unwrap();
+        assert_eq!(resolve(), exe.join("config.json"));
+        std::fs::write(cwd.join("config.json"), "{}").unwrap();
+        assert_eq!(resolve(), cwd.join("config.json"));
+
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }
