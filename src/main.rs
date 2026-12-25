@@ -23,7 +23,7 @@ fn main() -> eframe::Result {
         .expect("埋め込みアイコンが不正です");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("SwitchBot Camera Viewer")
+            .with_title(concat!("SwitchBot Camera Viewer v", env!("CARGO_PKG_VERSION")))
             .with_inner_size([1280.0, 800.0])
             .with_icon(icon),
         ..Default::default()
